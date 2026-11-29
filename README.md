@@ -99,4 +99,4 @@ Visitors can uncover 3 hidden records:
 
 ## License
 
-MIT License. See [LICENSE](file:///c:/Users/Shiven/Documents/404-hackathon--main/LICENSE) for details.
+This project is licensed under the [MIT License](LICENSE).
