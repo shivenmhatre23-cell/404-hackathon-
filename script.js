@@ -1,15 +1,15 @@
-/* THE LAST FREQUENCY — one machine, one screen
+/* THE DEAD CHANNEL EXCHANGE — Station 17
    config · state · signal · art · tube renderer · dial · sound · story · wiring */
 (() => {
 'use strict';
 
 /* ---------- Config ---------- */
 const CFG = {
-  home: '/',                       // change if your homepage lives elsewhere
+  home: '/',                       // Station 17 Landing / Homepage
   min: 2, max: 5, start: 2.35, target: 3.17, dead: 4.04,
   tolerance: 0.015, holdMs: 1400, pad: 22
 };
-const FRAGMENT = '…if you can hear this, open my log. I wrote the last line after we went dark.';
+const FRAGMENT = '…if you can hear this, open the switchboard log. I wrote the last connection after we went dark.';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -44,7 +44,7 @@ const strength = () => {
   if (game.state === 'RECEIVER_ACTIVE') return 0.04;
   return game.at('LOG_DISCOVERED') ? 1 : signalAt(game.freq);
 };
-const describe = s => s === 0 ? 'No signal' : s < .2 ? 'Static' : s < .45 ? 'Something under the static' : s < .75 ? 'A shape is forming' : s < 1 ? 'Nearly clear' : 'Locked';
+const describe = s => s === 0 ? 'No carrier' : s < .2 ? 'Static' : s < .45 ? 'Faint carrier tone' : s < .75 ? 'Signal resolving' : s < 1 ? 'Nearly locked' : 'Carrier Locked';
 const garble = (text, amount) => Array.from(text, (c, i) => c === ' ' || ((i * 73 + 29) % 101) / 101 < amount ? c : '·').join('');
 
 /* ---------- Procedural art: Moon and Earth, rendered once, no image files ---------- */
@@ -108,14 +108,16 @@ function makeEarth(size) {
 }
 
 /* ---------- The tube renderer ---------- */
-const ORDER = ['moon', 'high', 'low', 'ground'];
+const ORDER = ['operator', 'lost', 'return'];
+const NAMES = { operator: 'Operator', lost: 'Lost Destination', return: 'Return Channel' };
+
 const tube = (() => {
   const canvas = $('screen'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, raf = 0, last = 0, clock = 0;
   let shown = 0, sceneAt = 0, speakUntil = 0, tugUntil = 0, dead = false;
   let moon = null, earth = null, geo = null;
   const segmentAt = [];
-  const grain = [0, 1, 2].map(k => {                 // three small noise tiles, reused every frame
+  const grain = [0, 1, 2].map(k => {
     const c = make(190, 190), g = c.getContext('2d'), img = g.createImageData(190, 190), r = seeded(101 + k);
     for (let i = 0; i < img.data.length; i += 4) {
       const v = r() ** 1.7 * 255;
@@ -125,35 +127,45 @@ const tube = (() => {
   });
   const stars = (() => { const r = seeded(404); return Array.from({ length: 90 }, () => [r(), r(), r()]); })();
 
-  /* positions for the tracking map, composed separately for tall and wide glass */
+  /* positions for the switchboard cordboard jacks */
   function layout() {
     const tall = H > W * .95, m = Math.min(W, H);
-    if (!tall && W < 520) {                       // short phones: a nearly square glass
-      const r = H * .2, m2 = H * .12, ang = -.72;
-      const P = { ground: [W * .24, H * .73], low: [W * .47, H * .5], high: [W * .72, H * .73], moon: [W * .82, H * .48], idle: [W * .15, H * .39] };
+    if (!tall && W < 520) {
+      const r = H * .2, m2 = H * .12;
+      const P = {
+        operator: [W * .22, H * .65],
+        lost:     [W * .50, H * .42],
+        return:   [W * .78, H * .65],
+        idle:     [W * .50, H * .78]
+      };
       return {
-        E: { x: P.ground[0] - Math.cos(ang) * r, y: P.ground[1] - Math.sin(ang) * r, r },
-        M: { x: P.moon[0] + m2 * .66, y: P.moon[1] - m2 * .66, r: m2 }, P, tall
+        E: { x: W * .25, y: H * .8, r },
+        M: { x: W * .75, y: H * .3, r: m2 }, P, tall
       };
     }
     const E = tall ? { x: W * .2, y: H * .84, r: Math.min(W * .3, H * .18) } : { x: W * .17, y: H * .74, r: m * .25 };
     const M = tall ? { x: W * .76, y: H * .31, r: Math.min(W * .15, H * .1) } : { x: W * .85, y: H * .38, r: m * .125 };
-    const ang = tall ? -.72 : -.62;
-    const P = {
-      ground: [E.x + Math.cos(ang) * E.r, E.y + Math.sin(ang) * E.r],
-      low:    tall ? [W * .25, H * .52] : [W * .37, H * .42],
-      high:   tall ? [W * .74, H * .67] : [W * .62, H * .7],
-      moon:   [M.x - M.r * .66, M.y + M.r * .66],
-      idle:   tall ? [W * .23, H * .31] : [W * .15, H * .35]
+    const P = tall ? {
+      operator: [W * .28, H * .38],
+      lost:     [W * .72, H * .50],
+      return:   [W * .32, H * .66],
+      idle:     [W * .70, H * .78]
+    } : {
+      operator: [W * .24, H * .60],
+      lost:     [W * .50, H * .38],
+      return:   [W * .76, H * .60],
+      idle:     [W * .50, H * .76]
     };
     return { E, M, P, tall };
   }
   function placeNodes() {
     if (!geo) return;
     document.querySelectorAll('.node').forEach(b => {
-      const [x, y] = geo.P[b.dataset.node];
+      const key = b.dataset.node;
+      if (!geo.P[key]) return;
+      const [x, y] = geo.P[key];
       b.style.left = x + 'px'; b.style.top = y + 'px';
-      const up = !geo.tall && W >= 520 && (b.dataset.node === 'low' || b.dataset.node === 'ground');
+      const up = !geo.tall && W >= 520 && (key === 'lost' || key === 'operator');
       b.classList.toggle('up', up);
     });
   }
@@ -199,7 +211,6 @@ const tube = (() => {
     ctx.globalAlpha = 1;
   }
 
-  /* The Moon torn into scan strips; the tearing settles as the signal improves */
   function tornMoon(t, cx, cy, r, s) {
     if (!moon) return;
     const strips = 56, src = moon.width / strips, dst = r * 2 / strips, mess = (1 - s) ** 1.4;
@@ -229,7 +240,7 @@ const tube = (() => {
       const r = tall ? Math.min(W * .37, H * .26) : Math.min(H * .33, W * .24);
       const cy = H * (tall ? .39 : .42);
       starfield(t, s * s * .7);
-      if (dead) {                                         // the struck-out channel: an empty ring
+      if (dead) {
         ctx.strokeStyle = '#ff5c61'; ctx.setLineDash([3, 9]); ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(W / 2, cy, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       } else tornMoon(t, W / 2, cy, r, s);
@@ -243,27 +254,34 @@ const tube = (() => {
       ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(157,255,122,.08)'; ctx.beginPath();
       for (let k = 1; k < 9; k++) { const rr = E.r + k * Math.max(W, H) * .11; ctx.moveTo(E.x + rr, E.y); ctx.arc(E.x, E.y, rr, 0, 7); }
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(201,190,174,.28)';
-      [['low', .46], ['high', .5]].forEach(([n, squash]) => {
+      ctx.strokeStyle = 'rgba(113,100,93,.35)';
+      [['operator', .46], ['lost', .5], ['return', .5]].forEach(([n, squash]) => {
+        if (!P[n]) return;
         const a = Math.hypot(P[n][0] - E.x, P[n][1] - E.y), tilt = Math.atan2(P[n][1] - E.y, P[n][0] - E.x);
         ctx.beginPath(); ctx.ellipse(E.x, E.y, a, a * squash, tilt, 0, 7); ctx.stroke();
       });
       halo(E.x, E.y, E.r, .16); disc(earth, E.x, E.y, E.r);
       halo(M.x, M.y, M.r, .1); disc(moon, M.x, M.y, M.r);
-      ctx.setLineDash([5, 8]); ctx.strokeStyle = 'rgba(201,190,174,.5)'; ctx.lineWidth = 1.2; ctx.beginPath();
-      ['ground', 'low', 'high', 'moon'].forEach((n, i) => {
+
+      // Guided connection traces between jacks
+      ctx.setLineDash([5, 8]); ctx.strokeStyle = 'rgba(201,190,174,.35)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      ['operator', 'lost', 'return'].forEach((n, i) => {
         const [x, y] = P[n]; i ? ctx.lineTo(x + 5, y + 7) : ctx.moveTo(x + 5, y + 7);
       });
       ctx.stroke(); ctx.setLineDash([]);
+
+      // Active patched copper cords
       for (let i = 1; i < game.path.length; i++) {
         const a = P[ORDER[i - 1]], b = P[ORDER[i]], k = calm() ? 1 : clamp((t - segmentAt[i]) / 800, 0, 1);
         const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k);
         ctx.strokeStyle = '#ff5c61'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(x, y);
         ctx.globalAlpha = .24; ctx.lineWidth = 9; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2.4; ctx.stroke();
       }
-      if (game.path.length === ORDER.length && !calm()) {   // the recovered signal keeps travelling down
-        const p = (t / 650) % 3, i = Math.floor(p), a = P[ORDER[i]], b = P[ORDER[i + 1]];
-        ctx.fillStyle = '#f1e6d6'; ctx.beginPath(); ctx.arc(lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i), 4, 0, 7); ctx.fill();
+      if (game.path.length === ORDER.length && !calm()) {
+        const p = (t / 650) % 2, i = Math.floor(p), a = P[ORDER[i]], b = P[ORDER[i + 1]];
+        if (a && b) {
+          ctx.fillStyle = '#f1e6d6'; ctx.beginPath(); ctx.arc(lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i), 4, 0, 7); ctx.fill();
+        }
       }
     },
     final(t) {
@@ -326,7 +344,7 @@ const tube = (() => {
     speak(ms) { speakUntil = performance.now() + ms; },
     tug() { tugUntil = performance.now() + 1600; },
     dead(v) { dead = v; if (!live()) paint(clock); },
-    art() {                                       // built after first paint so the 404 is never delayed
+    art() {
       moon = makeMoon(440); refresh(); paint(clock);
       setTimeout(() => { earth = makeEarth(480); paint(clock); }, 60);
     }
@@ -366,15 +384,15 @@ function drawDial() {
   }
   p.globalAlpha = 1;
   const names = w > 780
-    ? [['Coast', 2.28], ['Relay', 2.74], ['Lunar', CFG.target], ['Weather', 3.62], ['Meridian', 4.5], ['Aero', 4.84]]
-    : [['Coast', 2.3], ['Lunar', CFG.target], ['Aero', 4.7]];
+    ? [['Trunk A', 2.28], ['Relay 17', 2.74], ['Carrier', CFG.target], ['Perimeter', 3.62], ['Command', 4.5], ['Air Alert', 4.84]]
+    : [['Trunk A', 2.3], ['Carrier', CFG.target], ['Command', 4.7]];
   p.font = `${wide ? 17 : 14}px ${serif}`;
   names.forEach(([n, f]) => p.fillText(n, x(f), base + Math.min(22, h * .24)));
   p.strokeStyle = red; p.lineWidth = 1.7;
   const dx = x(CFG.dead);
   p.beginPath(); p.moveTo(dx - 5, base + 7); p.lineTo(dx + 5, base + 21); p.moveTo(dx + 5, base + 7); p.lineTo(dx - 4, base + 22); p.stroke();
 
-  // uneven, finger-sized passes that rub the printing away and leave the glass polished
+  // Rub marks where hands repeatedly tuned to 3.17 MHz
   const passes = [[0, 0, 1, .8], [-.4, .2, .72, .55], [.36, -.18, .68, .5], [.14, .45, .6, .42], [-.16, -.45, .55, .36]];
   const dab = (target, ox, oy, r, stops) => {
     target.save(); target.translate(wx + ox * wr, wy + oy * wr); target.rotate(-.18); target.scale(1, tallness);
@@ -404,7 +422,7 @@ function drawDial() {
   passes.forEach(([ox, oy, k, a]) => dab(ctx, ox, oy, wr * k, [[0, `rgba(251,244,224,${a * .55})`], [.6, `rgba(246,237,212,${a * .27})`], [1, 'rgba(246,237,212,0)']]));
 
   ctx.fillStyle = red; ctx.textAlign = 'center'; ctx.font = `italic ${wide ? 18 : 14}px ${serif}`;
-  ctx.save(); ctx.translate(clamp(wx + 26, 64, w - 64), h - 5); ctx.rotate(-.025); ctx.fillText('leave it listening', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(clamp(wx + 26, 64, w - 64), h - 5); ctx.rotate(-.025); ctx.fillText('operator line', 0, 0); ctx.restore();
   placeNeedle();
 }
 function placeNeedle(f = game.freq) {
@@ -412,7 +430,7 @@ function placeNeedle(f = game.freq) {
   $('needle').style.transform = `translateX(${CFG.pad + (f - CFG.min) / (CFG.max - CFG.min) * (w - CFG.pad * 2)}px)`;
 }
 
-/* ---------- Optional sound: nothing is created until asked ---------- */
+/* ---------- Optional sound: strictly OFF by default, created only upon user action ---------- */
 const sound = (() => {
   let ac, hiss, tone, osc, on = false;
   function build() {
@@ -487,7 +505,7 @@ function renderProgress() {
 }
 game.listeners.push(renderProgress);
 
-/* One physical key does whatever comes next */
+/* Physical key action */
 function setKey(label, action, red) {
   const key = $('key');
   $('keyLabel').textContent = label;
@@ -497,9 +515,9 @@ function setKey(label, action, red) {
 
 /* ---------- Hidden records ---------- */
 const SECRETS = {
-  dead: ['The dead frequency', 'On 4.04, a faint voice: “Four, zero, four. Nobody is filed under this number. I keep the channel open anyway, in case somebody arrives here by mistake.”'],
-  clock: ['The frozen clock', 'Stopped at 03:17:09. It runs on mains power. Pencilled on the rim: “It kept time for as long as someone was listening.”'],
-  sheet: ['', '']
+  dead: ['The Dead Channel', 'On 4.04 MHz, a faint whisper emerges: “Four, zero, four. Nobody is filed under this number. I keep the channel open anyway, in case somebody arrives here by mistake.”'],
+  clock: ['The Stopped Station Clock', 'Stopped at 03:17:09 UTC. Mains power cut at 02:50. Pencilled on the brass bezel: “Somebody is still calling. Nobody is answering.”'],
+  sheet: ['Relief Inspection Discovery', 'Report filed 15 November 1976: “The cordboard was left powered on emergency battery reserve. Scrawled across the blotter: home home home.”']
 };
 let slipReturn = null;
 function discover(key, silent) {
@@ -521,16 +539,16 @@ function wake() {
   if (!game.advance('RECEIVER_ACTIVE')) return;
   clearInterval(tugTimer); $('dial').classList.remove('tugging'); placeNeedle();
   document.body.classList.add('powered');
-  setKey('Warming up…');
+  setKey('Warming tubes…');
   setScene('tune');
   $('bandWord').textContent = 'Valves warming';
-  telex('Receiver initialized. Connection: partial. Signal integrity: 04%.');
+  telex('Receiver initialized. Line: Station 17 crossbar. Signal integrity: 04%.');
   renderSignal();
   setTimeout(() => {
     game.advance('TUNING');
     ['tuner', 'stepDown', 'stepUp'].forEach(id => { $(id).disabled = false; });
     $('knob').classList.remove('off');
-    setKey('Searching for a signal');
+    setKey('Searching for carrier…');
     $('voice').textContent = 'Drag the dial or turn the knob.';
     renderSignal();
     $('tuner').focus({ preventScroll: true });
@@ -542,7 +560,7 @@ function wake() {
 let holdTimer = 0, deadTimer = 0, hintTimer = 0, previous = signalAt(CFG.start), lastBand = '';
 function armHint() {
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { if (game.state === 'TUNING') telex('Look at the dial. Someone has worn one place smooth.'); }, 18000);
+  hintTimer = setTimeout(() => { if (game.state === 'TUNING') telex('Look at the dial. Someone has worn one place smooth around 3.17.'); }, 18000);
 }
 function renderSignal() {
   const s = strength(), pct = Math.round(s * 100);
@@ -564,13 +582,13 @@ function tune(value) {
   const dead = Math.abs(f - CFG.dead) < .006, onTarget = Math.abs(f - CFG.target) <= CFG.tolerance;
   tube.dead(dead); renderSignal();
   const s = signalAt(f);
-  const trend = s > previous + .001 ? 'Warmer. Keep going.' : s < previous - .001 ? 'Fading. Try the other way.' : '';
+  const trend = s > previous + .001 ? 'Warmer. Keep tuning.' : s < previous - .001 ? 'Carrier fading. Adjust opposite.' : '';
   previous = s;
   $('voice').textContent = dead ? 'someone is here too. hold still.' : s > .3 ? garble(FRAGMENT, clamp((s - .3) * .95, 0, .62)) : '';
   if (dead) { $('bandWord').textContent = 'Struck-out channel'; deadTimer = setTimeout(() => discover('dead'), 1000); }
-  const message = onTarget ? 'Carrier found. Hold steady.' : trend;
+  const message = onTarget ? 'Carrier found on 3.17. Hold steady.' : trend;
   if (message && message !== $('telex').dataset.msg) { $('telex').dataset.msg = message; telex(message, true); }
-  const band = onTarget ? 'Carrier found. Hold steady.' : s > .75 ? 'Very close.' : s > .45 ? 'A shape is forming.' : '';
+  const band = onTarget ? 'Carrier found on 3.17. Hold steady.' : s > .75 ? 'Very close.' : s > .45 ? 'Signal resolving.' : '';
   if (band !== lastBand) { lastBand = band; if (band) announce(band); }
   if (onTarget) { $('tube').classList.add('holding'); holdTimer = setTimeout(recover, CFG.holdMs); }
 }
@@ -581,24 +599,23 @@ function recover() {
   ['tuner', 'stepDown', 'stepUp'].forEach(id => { $(id).disabled = true; });
   $('knob').classList.add('off');
   renderSignal();
-  $('bandWord').textContent = 'Locked on 3.17';
+  $('bandWord').textContent = 'Locked on 3.17 MHz';
   $('voice').textContent = '“' + FRAGMENT + '”';
-  telex('Signal recovered. The voice is asking for the operator’s log.', true);
+  telex('Carrier signal recovered on 3.17 MHz. The voice asks to inspect the switchboard log.', true);
   announce('Signal recovered. ' + FRAGMENT);
   [440, 660].forEach((f, i) => setTimeout(() => sound.blip(f, .5), i * 170));
-  setKey('Open the operator’s log', openLog);
+  setKey('Open switchboard log', openLog);
   $('key').focus({ preventScroll: true });
 }
 
-/* ---------- 3. Log and red lamp ---------- */
+/* ---------- 3. Operator switchboard log & red lamp ---------- */
 const lampCells = new Set();
 function openLog() {
   if (!game.advance('LOG_DISCOVERED')) return;
   setScene('log');
-  telex('The last entry looks empty. It isn’t.');
-  setKey('Hold the lamp on it for me', revealClue);
+  telex('The last shift entry looks empty. It isn’t.');
+  setKey('Sweep red inspection lamp', revealClue);
   $('paper').focus({ preventScroll: true });
-  // on small glass the last entry starts out of view: let the visitor see the top, then carry them to it
   setTimeout(() => {
     const paper = $('paper');
     if (!game.clueFound && !$('sheetFront').hidden && paper.scrollTop === 0) paper.scrollTo({ top: paper.scrollHeight, behavior: calm() ? 'auto' : 'smooth' });
@@ -619,57 +636,74 @@ function revealClue() {
   $('lampfield').classList.add('revealed');
   $('hiddenNote').removeAttribute('aria-hidden');
   $('hiddenNote').scrollIntoView({ block: 'nearest' });
-  telex('Don’t trust my clock. Trust the relays.', true);
+  telex('Patch sequence: Operator → Lost Destination → Return Channel.', true);
   announce('Hidden writing: ' + $('hiddenNote').textContent);
   sound.blip(330, .7);
-  setKey('Switch to orbital tracking', openOrbit);
+  setKey('Open cordboard patch bay', openOrbit);
 }
 
-/* ---------- 4. Orbit ---------- */
-const NAMES = { moon: 'The Moon', high: 'Kestrel', low: 'Wren', ground: 'Station 07' };
+/* ---------- 4. Patch routing across three channels ---------- */
 function openOrbit() {
   if (!game.advance('ANOMALY_UNLOCKED')) return;
   setScene('orbit');
-  telex('The signal went out. Show me how it came back.');
-  setKey('Choose the stops on the screen');
+  telex('Reconstruct the broken circuit across the three channels.');
+  setKey('Patch cords into switchboard jacks');
   $('orbitTitle').focus({ preventScroll: true });
 }
 function pick(button) {
   const node = button.dataset.node;
   if (game.state !== 'ANOMALY_UNLOCKED' || game.path.length === ORDER.length || game.path.includes(node)) return;
+  
   if (node === 'idle' || node !== ORDER[game.path.length]) {
-    $('orbitMsg').textContent = node === 'idle' ? 'Tern was retired. It never stamped this signal.' : `${NAMES[node]} heard it later. Find the earliest unused time.`;
+    if (node === 'idle') {
+      $('orbitMsg').textContent = 'Trunk 04 is severed. No carrier voltage on this line.';
+    } else if (game.path.length === 0) {
+      $('orbitMsg').textContent = 'Signal loop broken: You must connect the Operator line first.';
+    } else if (game.path.length === 1) {
+      $('orbitMsg').textContent = 'Bridging failed: You must connect the Lost Destination before opening the Return Channel.';
+    } else {
+      $('orbitMsg').textContent = `Out of sequence: Connect ${NAMES[ORDER[game.path.length]]} next.`;
+    }
     button.classList.remove('wrong'); void button.offsetWidth; button.classList.add('wrong');
     sound.blip(130, .25, .09, 'triangle');
     return;
   }
+  
   game.path.push(node);
   const n = game.path.length;
   button.setAttribute('aria-pressed', 'true'); button.querySelector('span').dataset.n = n;
   if (n > 1) tube.segment(n - 1); else tube.refresh();
   sound.blip(360 + n * 110, .4);
-  $('orbitMsg').textContent = n < 4 ? `${NAMES[node]} added. ${4 - n} to go.` : 'Return path restored. It came down from the Moon.';
-  if (n === 4) setTimeout(() => {
+  
+  if (n === 1) {
+    $('orbitMsg').textContent = 'Operator channel bridged. Next: connect the Lost Destination.';
+  } else if (n === 2) {
+    $('orbitMsg').textContent = 'Lost Destination bridged. Next: connect the Return Channel.';
+  } else {
+    $('orbitMsg').textContent = 'All three channels reconnected. Switchboard circuit bridged.';
+  }
+  
+  if (n === 3) setTimeout(() => {
     $('proof').hidden = false;
     $('tube').classList.add('proofed');
     $('nodes').inert = true;
-    telex('The station was dark when this arrived.', true);
-    announce('The message arrived at 03:17:09, 27 minutes and 9 seconds after the station shut down.');
-    setKey('Play the last transmission', openFinal, true);
+    telex('The patch closed 27 minutes after the station went dark. The carrier link is active.', true);
+    announce('The connection closed at 03:17:09, 27 minutes and 9 seconds after the station shut down.');
+    setKey('Play recorded transmission', openFinal, true);
     $('key').focus({ preventScroll: true });
   }, calm() ? 0 : 900);
 }
 
-/* ---------- 5. The last transmission ---------- */
+/* ---------- 5. The last unanswered call (transmission) ---------- */
 let tapeTimers = [];
 const lines = () => [...document.querySelectorAll('#transcript p')];
 function openFinal() {
   if (!game.advance('FINAL_TRANSMISSION')) return;
   setScene('final');
-  telex('Tape running. Listen.', true);
+  telex('Reel tape playback running. Somebody is still calling.', true);
   $('finalTitle').focus({ preventScroll: true });
   if (calm()) return finishTape();
-  setKey('Show the whole transcript', finishTape);
+  setKey('Show complete transcript', finishTape);
   let at = 900;
   lines().forEach((p, i, all) => {
     const length = 1100 + p.textContent.length * 34;
@@ -687,15 +721,15 @@ function finishTape() {
   game.tapeDone = true;
   tapeTimers.forEach(clearTimeout);
   lines().forEach(p => p.classList.add('shown'));
-  telex('End of tape. The return beacon is ready.', true);
+  telex('End of transmission. Return channel beacon is ready.', true);
   announce($('transcript').textContent.replace(/\s+/g, ' '));
-  setKey('Activate return beacon', beacon, true);
+  setKey('Engage return channel', beacon, true);
   $('key').focus({ preventScroll: true });
 }
 function beacon() {
   if (!game.advance('RETURN_AVAILABLE')) return;
   setScene('home');
-  telex('Beacon lit. Go home.', true);
+  telex('Return channel locked. Go home.', true);
   announce('Return route confirmed. Use Return to main station.');
   [294, 440, 587].forEach((f, i) => setTimeout(() => sound.blip(f, 1.2), i * 260));
   $('key').hidden = true; $('homeKey').hidden = false;
@@ -704,7 +738,7 @@ function beacon() {
 
 /* ---------- Wiring ---------- */
 let tugTimer = 0;
-function tugNeedle() {                              // before power: something keeps pulling the needle
+function tugNeedle() {
   if (game.state !== 'INITIAL' || document.hidden || calm()) return;
   $('dial').classList.add('tugging'); tube.tug(); placeNeedle(2.86);
   setTimeout(() => { if (game.state === 'INITIAL') placeNeedle(); }, 1100);
@@ -712,12 +746,12 @@ function tugNeedle() {                              // before power: something k
 
 function init() {
   let path = location.pathname + location.search;
-  try { path = decodeURI(path); } catch { /* keep the raw form */ }
+  try { path = decodeURI(path); } catch { /* keep raw form */ }
   if (path.length > 120) path = path.slice(0, 117) + '…';
-  $('reqPath').textContent = $('routeFrom').textContent = path;   // text only, never HTML
+  $('reqPath').textContent = $('routeFrom').textContent = path;
   document.querySelectorAll('[data-home]').forEach(a => a.setAttribute('href', CFG.home));
 
-  // Side quest: "It knows the way back" — offer nearest parent path for nested missing URLs
+  // Helpful nearest parent suggestion for nested missing paths
   const cleanSegs = path.split('?')[0].split('/').filter(Boolean);
   if (cleanSegs.length > 1) {
     const parentRoute = '/' + cleanSegs.slice(0, -1).join('/');
@@ -739,7 +773,7 @@ function init() {
   for (let i = 0; i < 12; i++) tick('clockTicks', 50, 50, 32, 38, i * 30);
   for (let i = 0; i <= 10; i++) tick('meterTicks', 80, 90, 61, 68, -52 + i * 10.4);
 
-  setKey('Initialize receiver', wake);
+  setKey('Power up receiver', wake);
   renderProgress();
 
   $('tuner').addEventListener('input', e => tune(+e.target.value));
@@ -785,7 +819,7 @@ function init() {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopHold();              // a hidden tab never completes the lock
+    if (document.hidden) stopHold();
     tube.refresh(); sound.visibility();
   });
   motionQuery.addEventListener?.('change', () => tube.refresh());
