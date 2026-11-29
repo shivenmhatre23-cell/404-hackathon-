@@ -1,92 +1,121 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Simple Website</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            margin: 0;
-            padding: 0;
-            color: #333;
-            background-color: #f4f4f9;
-        }
-        header {
-            background: #2c3e50;
-            color: #fff;
-            padding: 1.5rem 0;
-            text-align: center;
-        }
-        nav {
-            background: #34495e;
-            padding: 0.5rem;
-            text-align: center;
-        }
-        nav a {
-            color: #fff;
-            text-decoration: none;
-            margin: 0 15px;
-            font-weight: bold;
-        }
-        nav a:hover {
-            text-decoration: underline;
-        }
-        main {
-            max-width: 800px;
-            margin: 20px auto;
-            padding: 20px;
-            background: #fff;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-        footer {
-            text-align: center;
-            padding: 1rem 0;
-            margin-top: 20px;
-            font-size: 0.9rem;
-            color: #666;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12090c">
+<title>Station 17 — The Dead Channel Exchange</title>
+<meta name="description" content="Station 17 — Abandoned 1970s military communications exchange and manual switchboard. Somebody is still calling. Nobody is answering.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312090c'/%3E%3Ccircle cx='16' cy='16' r='10' stroke='%2371645d' stroke-width='2' fill='none'/%3E%3Cpath d='M16 6v20' stroke='%23ff5c61' stroke-width='2.5'/%3E%3Cpath d='M6 16h20' stroke='%239dff7a' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="home-view">
 
-    <header>
-        <h1>Welcome to My Website</h1>
-        <p>A clean, simple webpage built with HTML and CSS</p>
-    </header>
+<header class="top home-top">
+  <div class="station-badge" aria-hidden="true">
+    <span class="badge-ring"></span>
+    <span class="badge-dot"></span>
+  </div>
+  <div class="brand">
+    <h1 class="brand-name">The Dead Channel Exchange</h1>
+    <p class="brand-id">Station 17 // Military Communications Room (Decommissioned 1979)</p>
+  </div>
+  <div class="station-status" aria-label="Station status: Reserve battery mode">
+    <span class="status-lamp standby" aria-hidden="true"></span>
+    <span>Reserve Power</span>
+  </div>
+</header>
 
-    <nav>
-        <a href="#about">About</a>
-        <a href="#services">Services</a>
-        <a href="#contact">Contact</a>
-    </nav>
+<main class="home-chassis" id="homeMain">
+  <i class="screw s1" aria-hidden="true"></i>
+  <i class="screw s2" aria-hidden="true"></i>
+  <i class="screw s3" aria-hidden="true"></i>
+  <i class="screw s4" aria-hidden="true"></i>
 
-    <main>
-        <section id="about">
-            <h2>About Me</h2>
-            <p>Hello! This is a simple single-page website. You can easily edit this text to introduce yourself, your business, or your project.</p>
-        </section>
+  <div class="home-plate">
+    <section class="home-hero" aria-labelledby="heroTitle">
+      <div class="classified-stamp" aria-hidden="true">RESTRICTED ARCHIVE // 1976</div>
+      <h2 id="heroTitle" class="home-title">Somebody is still calling.<br><em>Nobody is answering.</em></h2>
+      <p class="home-tagline">
+        Deep within a concrete perimeter bunker, Station 17 once routed military communications,
+        lunar relay bounces, and wireline teletype circuits for the Northern Sector.
+        Decommissioned in the winter of 1979, the manual cordboard was silenced—yet unlisted frequencies
+        still draw phantom current from the disconnected lines.
+      </p>
+    </section>
 
-        <section id="services">
-            <h2>What I Do</h2>
-            <ul>
-                <li>Web Design</li>
-                <li>Content Creation</li>
-                <li>Project Management</li>
-            </ul>
-        </section>
+    <div class="home-grid">
+      <section class="card station-dossier" aria-labelledby="dossierHeading">
+        <h3 id="dossierHeading" class="card-title">Facility Dossier</h3>
+        <dl class="meta-list">
+          <div><dt>Designation</dt><dd>Subterranean Relay Post 17</dd></div>
+          <div><dt>Equipment</dt><dd>Western 3-Wire Cordboard & Carrier Bay</dd></div>
+          <div><dt>Final Shift</dt><dd>14 November 1976, 03:17:09 UTC</dd></div>
+          <div><dt>Condition</dt><dd>Dormant (Partial Carrier Voltage)</dd></div>
+        </dl>
+        <p class="dossier-note">
+          When visitors request an unregistered station directory path, the exchange triggers an automated line fault.
+          The remaining carrier terminal attempts to bridge the severed channel.
+        </p>
+      </section>
 
-        <section id="contact">
-            <h2>Contact</h2>
-            <p>Feel free to reach out via email at <a href="mailto:hello@example.com">hello@example.com</a>.</p>
-        </section>
-    </main>
+      <section class="card trunk-directory" aria-labelledby="directoryHeading">
+        <h3 id="directoryHeading" class="card-title">Exchange Line Directory</h3>
+        <ul class="directory-list">
+          <li class="dir-item active">
+            <span class="dir-code">LINE 01</span>
+            <div class="dir-info">
+              <strong>Terminal Root</strong>
+              <span>Station landing & overview</span>
+            </div>
+            <a href="/" class="dir-action current" aria-current="page">Connected</a>
+          </li>
+          <li class="dir-item fault">
+            <span class="dir-code">TRUNK 404</span>
+            <div class="dir-info">
+              <strong>Unlisted Line / Missing Channel</strong>
+              <span>Request unknown directory path</span>
+            </div>
+            <a href="/missing-channel" class="dir-action probe">Test Fault (404) →</a>
+          </li>
+          <li class="dir-item fault">
+            <span class="dir-code">RELAY 17</span>
+            <div class="dir-info">
+              <strong>Deep Unrouted Circuit</strong>
+              <span>Multi-segment disconnected address</span>
+            </div>
+            <a href="/deep/missing/route" class="dir-action probe">Probe Route (404) →</a>
+          </li>
+        </ul>
+      </section>
+    </div>
 
-    <footer>
-        <p>&copy; 2026 My Simple Website. All rights reserved.</p>
-    </footer>
+    <section class="interactive-prompt" aria-labelledby="promptHeading">
+      <div class="prompt-inner">
+        <h3 id="promptHeading" class="prompt-title">Manual Switchboard Emergency Terminal</h3>
+        <p>
+          Visiting any non-existent destination triggers the 404 response terminal, where you can tune into the
+          lingering 3.17 MHz carrier wave, decrypt the operator's final shift log, and re-patch the three broken channels:
+          <strong>Operator</strong>, <strong>Lost Destination</strong>, and <strong>Return Channel</strong>.
+        </p>
+        <div class="prompt-actions">
+          <a href="/unrouted-line-317" class="btn-primary">
+            <span class="btn-lamp" aria-hidden="true"></span>
+            <span>Enter The Dead Channel Exchange (404 Experience)</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="home-footer">
+  <p>Station 17 — The Dead Channel Exchange // haX.baby 404 Hackathon — Transmission #002</p>
+  <p class="sub">Built with vanilla HTML5, CSS3 & JavaScript. Designed for keyboard accessibility and reduced motion.</p>
+</footer>
 
 </body>
 </html>
