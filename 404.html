@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#12090c">
-<title>404 Page Not Found — The Last Frequency</title>
-<meta name="description" content="This page does not exist. Something at Ground Station 07 is still transmitting.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312090c'/%3E%3Cpath d='M4 22h24' stroke='%23f1e6d6' stroke-width='2'/%3E%3Cpath d='M19 6v20' stroke='%23ff5c61' stroke-width='3'/%3E%3C/svg%3E">
+<title>404 Line Fault — The Dead Channel Exchange</title>
+<meta name="description" content="The requested destination is disconnected from Station 17. Somebody is still calling. Nobody is answering.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312090c'/%3E%3Ccircle cx='16' cy='16' r='10' stroke='%2371645d' stroke-width='2' fill='none'/%3E%3Cpath d='M16 6v20' stroke='%23ff5c61' stroke-width='2.5'/%3E%3Cpath d='M6 16h20' stroke='%239dff7a' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>body{background:#12090c;color:#f1e6d6;font-family:system-ui,sans-serif}a{color:#f1e6d6}[hidden]{display:none!important}</style>
-<!-- Root-absolute paths so they resolve from any missing URL, e.g. /a/b/c -->
-<link rel="stylesheet" href="style.css">
-<script src="script.js" defer></script>
+<!-- Root-relative paths so they resolve cleanly from any deep missing URL, e.g. /deep/missing/route -->
+<link rel="stylesheet" href="/style.css">
+<script src="/script.js" defer></script>
 </head>
 <body data-state="INITIAL" data-scene="cold">
 
@@ -25,144 +28,148 @@
     </svg>
   </button>
   <div class="brand">
-    <p class="brand-name">The Last Frequency</p>
-    <p class="brand-id">L.F. // Ground Station 07</p>
+    <p class="brand-name">The Dead Channel Exchange</p>
+    <p class="brand-id">Station 17 // Military Communications Room (Decommissioned 1979)</p>
   </div>
-  <p class="err-tag" id="errTag" hidden>404: page not found</p>
+  <p class="err-tag" id="errTag" hidden>404: Line Disconnected</p>
   <button type="button" class="sound" id="soundBtn" aria-pressed="false"><span aria-hidden="true" class="bars"><i></i><i></i><i></i></span><span id="soundLabel">Sound off</span></button>
   <a class="home" href="/" data-home><span class="long">Return to main station</span><span class="short">Home</span> <span aria-hidden="true">→</span></a>
 </header>
 
 <main class="machine" id="machine">
-  <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+  <i class="screw s1" aria-hidden="true"></i>
+  <i class="screw s2" aria-hidden="true"></i>
+  <i class="screw s3" aria-hidden="true"></i>
+  <i class="screw s4" aria-hidden="true"></i>
 
-  <!-- ===================== THE TUBE: every scene happens here ===================== -->
+  <!-- ===================== THE TUBE: physical cathode CRT console ===================== -->
   <div class="tube" id="tube">
     <canvas id="screen" aria-hidden="true"></canvas>
 
-    <!-- scene: the 404 -->
+    <!-- Scene 1: Incoming call — the requested destination is missing -->
     <section class="scene cold" id="sc-cold" aria-labelledby="title404">
-      <h1 id="title404"><span class="code" data-ghost="404">404</span><span class="sr-only">: </span><span class="nf">Page not found</span></h1>
-      <p class="lede">The destination you’re looking for has disappeared from our records.</p>
-      <p class="requested">Requested address <code id="reqPath">unknown</code></p>
-      <p class="guess" id="guessWrap" hidden>Nearest active sector <a href="/" id="guessLink">/</a></p>
+      <h1 id="title404"><span class="code" data-ghost="404">404</span><span class="sr-only">: </span><span class="nf">Unrouted Line Fault</span></h1>
+      <p class="lede">The destination you requested does not exist in the station's directory.</p>
+      <p class="requested">Disconnected address <code id="reqPath">unknown</code></p>
+      <p class="guess" id="guessWrap" hidden>Nearest active switch sector <a href="/" id="guessLink">/</a></p>
       <div class="intrude">
-        <p class="wait">Wait. Something is still transmitting.</p>
-        <p class="incoming"><span class="rec-dot" aria-hidden="true"></span><span>Incoming transmission detected</span></p>
+        <p class="tagline-call">“Somebody is still calling. Nobody is answering.”</p>
+        <p class="wait">A carrier signal is still echoing from the disconnected address.</p>
+        <p class="incoming"><span class="rec-dot" aria-hidden="true"></span><span>Unrouted carrier pulse detected</span></p>
         <dl>
-          <div><dt>Source</dt><dd>Unknown</dd></div>
-          <div><dt>Last received</dt><dd>03:17:09</dd></div>
-          <div><dt>Signal</dt><dd>Unstable</dd></div>
+          <div><dt>Origin</dt><dd>Station 17 Operator Jack</dd></div>
+          <div><dt>Last Shift Stamp</dt><dd>03:17:09 UTC</dd></div>
+          <div><dt>Carrier Integrity</dt><dd>04% (Unstable)</dd></div>
         </dl>
       </div>
     </section>
 
-    <!-- scene: tuning -->
-    <section class="scene tuning" id="sc-tune" aria-label="Signal display" hidden>
+    <!-- Scene 2: Exchange frequency — visitor activates and tunes the receiver -->
+    <section class="scene tuning" id="sc-tune" aria-label="Frequency receiver display" hidden>
       <p class="band" id="bandWord">Static</p>
       <p class="voice" id="voice" aria-hidden="true"></p>
       <div class="lockbar" id="lockbar" aria-hidden="true"><i></i></div>
       <p class="big-freq" aria-hidden="true"><span id="bigFreq">2.35</span> <small>MHz</small></p>
     </section>
 
-    <!-- scene: the operator's log, fed into the viewer -->
+    <!-- Scene 3: Operator terminal — visitor discovers clues in the operator's log -->
     <section class="scene logscene" id="sc-log" aria-labelledby="logTitle" hidden>
       <div class="paper" id="paper" tabindex="-1">
         <div class="side front" id="sheetFront">
           <header>
-            <h2 id="logTitle">Operator’s log</h2>
-            <p>Final shift, 14 November. Operator <span class="erased" role="img" aria-label="name scratched out">removed</span></p>
+            <h2 id="logTitle">Station 17 Switchboard Log</h2>
+            <p>Final Shift — 14 November 1976. Operator <span class="erased" role="img" aria-label="name scratched out">removed</span></p>
           </header>
           <ol class="entries">
-            <li><time>22:00</time><p>Sky clear. Moon is up.</p></li>
-            <li><time>00:12</time><p>Lunar echo, round trip 2.56 seconds. Normal.</p></li>
-            <li><time>01:38</time><p>Request for a destination not in the directory. <s>Line fault.</s> <em>I’m going to find it.</em></p></li>
-            <li><time>02:50</time><p>Ordered to close. Main power off. <span class="stamp">Closed 02:50</span></p></li>
-            <li><time>02:58</time><p><s>Going home.</s> Left the receiver listening.</p></li>
+            <li><time>22:00</time><p>Perimeter quiet. High-frequency lunar bounce verified.</p></li>
+            <li><time>00:12</time><p>Carrier check: 2.56-second lunar delay. Voltage nominal.</p></li>
+            <li><time>01:38</time><p>Incoming trunk call for an unlisted directory address. <s>Line fault.</s> <em>Somebody was on the line.</em></p></li>
+            <li><time>02:50</time><p>Command orders to evacuate. Mains power severed. <span class="stamp">EVACUATED 02:50</span></p></li>
+            <li><time>02:58</time><p><s>Left post.</s> Locked the cordboard. Switched patch monitor to standby battery.</p></li>
             <li class="last">
               <time>03:17</time>
               <div>
-                <p class="answered">It answered.</p>
+                <p class="answered">The line answered.</p>
                 <div class="lampfield" id="lampfield">
-                  <p class="invisible" id="hiddenNote" aria-hidden="true">Don’t trust my clock. Trust the relays. Follow their times, first to last.</p>
+                  <p class="invisible" id="hiddenNote" aria-hidden="true">Reconnect the three channels in order: first Operator, second Lost Destination, third Return Channel.</p>
                   <span class="lamp-light" aria-hidden="true"></span>
-                  <p class="lamp-cue" id="lampCue">Something is written here. Drag the red lamp across it.</p>
+                  <p class="lamp-cue" id="lampCue">Faint carbon pencil below. Sweep the red inspection lamp across.</p>
                 </div>
               </div>
             </li>
           </ol>
-          <button type="button" class="corner" data-flip>Turn the sheet over</button>
+          <button type="button" class="corner" data-flip>Examine reverse log sheet</button>
         </div>
         <div class="side back" id="sheetBack" hidden>
-          <h3>Unlisted record</h3>
-          <p>Relief operator, 06:00.</p>
-          <p>His chair was pushed in. His coat was gone. The headset lay on the desk, still hissing.</p>
-          <p>He had spent the night answering something. On the blotter he had written one word, over and over:</p>
+          <h3>Unlisted Incident Report</h3>
+          <p>Relief Inspection Team, 15 November, 06:00.</p>
+          <p>Station 17 was freezing and dark. The operator’s chair was pushed neatly under the cordboard. Headset jacks were dangling, carrying a low 3.17 MHz whisper.</p>
+          <p>Scratched into the aged brass plate above the patch bay, the word was repeated over and over:</p>
           <p class="scrawl">home home home</p>
-          <button type="button" class="corner" data-flip>Turn it back</button>
+          <button type="button" class="corner" data-flip>Return to log entries</button>
         </div>
       </div>
     </section>
 
-    <!-- scene: orbital tracking -->
+    <!-- Scene 4: Patch routing — visitor reconstructs the missing connection across three channels -->
     <section class="scene orbit" id="sc-orbit" aria-labelledby="orbitTitle" hidden>
       <div class="brief">
-        <h2 id="orbitTitle" tabindex="-1">The return path is missing</h2>
-        <p id="orbitMsg" role="status">Touch the stops from the earliest time to the latest.</p>
+        <h2 id="orbitTitle" tabindex="-1">Reconstruct Missing Cordboard Patch</h2>
+        <p id="orbitMsg" role="status">Bridge the three channels in sequence: Operator → Lost Destination → Return Channel.</p>
       </div>
       <div id="nodes">
-        <button type="button" class="node" data-node="low" aria-pressed="false"><i></i><span>Wren<time>08.998 s</time></span></button>
-        <button type="button" class="node" data-node="moon" aria-pressed="false"><i></i><span>Moon<time>07.718 s</time></span></button>
-        <button type="button" class="node" data-node="ground" aria-pressed="false"><i></i><span>Station 07<time>09.001 s</time></span></button>
-        <button type="button" class="node idle" data-node="idle" aria-pressed="false"><i></i><span>Tern<time>no stamp</time></span></button>
-        <button type="button" class="node" data-node="high" aria-pressed="false"><i></i><span>Kestrel<time>08.880 s</time></span></button>
+        <button type="button" class="node" data-node="operator" aria-pressed="false"><i></i><span>Operator<time>03:17:01 s</time></span></button>
+        <button type="button" class="node" data-node="lost" aria-pressed="false"><i></i><span>Lost Destination<time>03:17:05 s</time></span></button>
+        <button type="button" class="node" data-node="return" aria-pressed="false"><i></i><span>Return Channel<time>03:17:09 s</time></span></button>
+        <button type="button" class="node idle" data-node="idle" aria-pressed="false"><i></i><span>Severed Trunk 04<time>no carrier</time></span></button>
       </div>
-      <p class="scale-note">All stamps 03:17. Map not to scale.</p>
+      <p class="scale-note">Crossbar Bay #3 // Switchboard Line Monitor</p>
       <div class="proof" id="proof" hidden>
         <dl>
-          <div><dt>Main power off</dt><dd>02:50:00</dd></div>
-          <div><dt>Signal received</dt><dd class="red">03:17:09</dd></div>
+          <div><dt>Main Power Cut</dt><dd>02:50:00</dd></div>
+          <div><dt>Patch Restored</dt><dd class="red">03:17:09</dd></div>
         </dl>
-        <p>It was scheduled to arrive <strong>27 minutes and 9 seconds after the station shut down</strong>. Something was still here to receive it.</p>
+        <p>The patch closed <strong>27 minutes and 9 seconds after the station was abandoned</strong>. The carrier link is active.</p>
       </div>
     </section>
 
-    <!-- scene: the last transmission -->
+    <!-- Scene 5: Last unanswered call — final transmission is revealed -->
     <section class="scene final" id="sc-final" aria-labelledby="finalTitle" hidden>
-      <h2 id="finalTitle" tabindex="-1" class="sr-only">The last transmission</h2>
-      <p class="tape-meta"><span class="rec-dot" aria-hidden="true"></span>Archive recording, 03:17:09</p>
+      <h2 id="finalTitle" tabindex="-1" class="sr-only">The Last Transmission</h2>
+      <p class="tape-meta"><span class="rec-dot" aria-hidden="true"></span>Station 17 Magnetic Tape Playback — 03:17:09</p>
       <div id="transcript">
-        <p>To whoever is listening…</p>
-        <p>I spent the entire night looking for <mark>a place that wasn’t there.</mark></p>
-        <p>The station kept searching. The receiver kept listening.</p>
-        <p>But some destinations simply <mark>don’t exist anymore.</mark></p>
-        <p>Don’t keep searching.</p>
+        <p>To whoever is listening at Station 17…</p>
+        <p>Somebody is still calling. <mark>Nobody is answering.</mark></p>
+        <p>I spent the whole night searching for <mark>a place that wasn’t there.</mark></p>
+        <p>The cordboard kept humming. The receiver kept listening.</p>
+        <p>Some destinations simply <mark>don’t exist anymore.</mark></p>
+        <p>Don't stay on the dead channel.</p>
         <p class="way"><mark>Find your way home.</mark></p>
-        <p class="end">End of transmission.</p>
+        <p class="end">End of transmission. Carrier beacon engaged.</p>
       </div>
     </section>
 
-    <!-- scene: the way home -->
+    <!-- Scene 6: Return channel — visitor can return to the homepage -->
     <section class="scene homeward" id="sc-home" aria-labelledby="routeTitle" hidden>
-      <h2 id="routeTitle" tabindex="-1">Return route confirmed</h2>
-      <p class="route-line"><s id="routeFrom">unknown</s><span class="track" aria-hidden="true"><i></i></span><span class="sr-only"> is missing. Route open to the </span><strong>Homepage</strong></p>
-      <p>The page you asked for isn’t here. The way back is.</p>
-      <p class="alt-route" id="altRouteWrap" hidden>Or try parent sector: <a href="/" id="altRouteLink">/</a></p>
-      <button type="button" class="again" id="restartBtn">Restart the station</button>
+      <h2 id="routeTitle" tabindex="-1">Return Channel Established</h2>
+      <p class="route-line"><s id="routeFrom">unknown</s><span class="track" aria-hidden="true"><i></i></span><span class="sr-only"> is disconnected. Carrier patched to </span><strong>Station 17 Terminal</strong></p>
+      <p>The disconnected line cannot be reached. The path back to safety is restored.</p>
+      <p class="alt-route" id="altRouteWrap" hidden>Or connect to parent sector: <a href="/" id="altRouteLink">/</a></p>
+      <button type="button" class="again" id="restartBtn">Reset exchange console</button>
     </section>
 
-    <!-- optional discoveries, shown on the same glass -->
+    <!-- Optional discoveries shown on CRT glass -->
     <div class="slip" id="slip" role="dialog" aria-labelledby="slipTitle" aria-describedby="slipText" hidden>
       <h2 id="slipTitle">Discovery</h2>
       <p id="slipText"></p>
-      <button type="button" id="slipClose">Put it back</button>
+      <button type="button" id="slipClose">Dismiss record</button>
     </div>
 
     <div class="glass" aria-hidden="true"></div>
     <div class="sweep" aria-hidden="true"></div>
   </div>
 
-  <!-- ===================== THE DIAL: never leaves ===================== -->
+  <!-- ===================== THE DIAL: analog receiver frequency scale ===================== -->
   <div class="dial" id="dial">
     <canvas id="dialCanvas" aria-hidden="true"></canvas>
     <div class="needle" id="needle" aria-hidden="true"></div>
@@ -171,18 +178,18 @@
     <input type="range" id="tuner" min="2" max="5" step="0.01" value="2.35" disabled aria-describedby="tuneHelp">
   </div>
 
-  <!-- ===================== THE DECK ===================== -->
+  <!-- ===================== THE DECK: switches, indicators, meter ===================== -->
   <div class="deck">
     <div class="talk">
-      <p class="teleprinter" aria-hidden="true" id="telex">Receiver offline. One mark on this dial has been touched far more than the others.</p>
+      <p class="teleprinter" aria-hidden="true" id="telex">Exchange carrier offline. Worn brass markings indicate prior manual tuning.</p>
       <ol class="stages" aria-label="Investigation progress">
-        <li data-stage="1">Wake</li><li data-stage="2">Tune</li><li data-stage="3">Log</li><li data-stage="4">Track</li><li data-stage="5">Listen</li>
+        <li data-stage="1">Call</li><li data-stage="2">Tune</li><li data-stage="3">Log</li><li data-stage="4">Patch</li><li data-stage="5">Playback</li>
       </ol>
       <p class="found" id="secretCount">Hidden records 0 / 3</p>
     </div>
 
     <div class="keywell">
-      <button type="button" class="key" id="key"><span class="key-lamp" aria-hidden="true"></span><span id="keyLabel">Initialize receiver</span></button>
+      <button type="button" class="key" id="key"><span class="key-lamp" aria-hidden="true"></span><span id="keyLabel">Power up receiver</span></button>
       <a class="key homekey" id="homeKey" href="/" data-home hidden><span class="key-lamp" aria-hidden="true"></span><span>Return to main station →</span></a>
     </div>
 
@@ -192,7 +199,7 @@
         <g id="meterTicks"></g>
         <line id="meterNeedle" x1="80" y1="90" x2="80" y2="25"/><circle cx="80" cy="90" r="7"/>
       </svg>
-      <p>Signal <strong id="sigPct">00%</strong></p>
+      <p>Carrier <strong id="sigPct">00%</strong></p>
     </div>
 
     <div class="tuning-ctl">
@@ -202,10 +209,10 @@
       <p><output id="freqOut" for="tuner">2.35</output> MHz</p>
     </div>
   </div>
-  <p class="sr-only" id="tuneHelp">Drag the dial or turn the knob. Arrow keys fine tune. Page Up and Page Down move faster.</p>
+  <p class="sr-only" id="tuneHelp">Drag the frequency dial or turn the rotary knob. Arrow keys fine tune. Page Up and Page Down jump faster.</p>
 </main>
 
 <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
-<noscript><p class="nojs">404: this page does not exist. The receiver needs JavaScript, but you can <a href="/">return to the homepage</a>.</p></noscript>
+<noscript><p class="nojs">404: Unrouted Line Fault. The requested address does not exist. The manual console requires JavaScript, but you can <a href="/">return to the main station</a> immediately.</p></noscript>
 </body>
 </html>
