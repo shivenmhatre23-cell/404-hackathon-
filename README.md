@@ -98,7 +98,7 @@ The deployed version was tested using Chrome Lighthouse, achieving reported scor
 ## Credits and Disclosure
 
 - **Development:** Original project created for the haX.baby 404 Hackathon.
-- **AI assistance:** Antigravity was used as an AI-assisted development tool. The project was developed with AI assistance for implementation and refinement.
+- **AI assistance:** Claude and Gemini was used as an AI-assisted development tool. The project was developed with AI assistance for making complex shapes, implementation and refinement.
 - **Visual assets:** The experience primarily uses original CSS, Canvas, inline SVG, and browser-generated visuals.
 - **Fonts:** IBM Plex Mono and Instrument Serif, served through Google Fonts.
 
