@@ -18,7 +18,15 @@
 </head>
 <body data-state="INITIAL" data-scene="cold">
 
-<header class="top">
+<main class="machine" id="machine">
+  <i class="screw s1" aria-hidden="true"></i>
+  <i class="screw s2" aria-hidden="true"></i>
+  <i class="screw s3" aria-hidden="true"></i>
+  <i class="screw s4" aria-hidden="true"></i>
+
+  <!-- ===================== THE BEZEL: nameplate (left), switches (right) ===================== -->
+  <header class="bezel">
+    <div class="plate">
   <button type="button" class="clock" id="clockBtn" aria-label="Examine the stopped station clock">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="47" class="clock-rim"/><circle cx="50" cy="50" r="40" class="clock-face"/>
@@ -27,20 +35,21 @@
       <circle cx="50" cy="50" r="3" fill="#12090c"/>
     </svg>
   </button>
-  <div class="brand">
-    <p class="brand-name">The Dead Channel Exchange</p>
-    <p class="brand-id">Station 17 // Military Communications Room (Decommissioned 1979)</p>
-  </div>
-  <p class="err-tag" id="errTag" hidden>404: Line Disconnected</p>
-  <button type="button" class="sound" id="soundBtn" aria-pressed="false"><span aria-hidden="true" class="bars"><i></i><i></i><i></i></span><span id="soundLabel">Sound off</span></button>
-  <a class="home" href="/" data-home><span class="long">Return to main station</span><span class="short">Home</span> <span aria-hidden="true">→</span></a>
-</header>
-
-<main class="machine" id="machine">
-  <i class="screw s1" aria-hidden="true"></i>
-  <i class="screw s2" aria-hidden="true"></i>
-  <i class="screw s3" aria-hidden="true"></i>
-  <i class="screw s4" aria-hidden="true"></i>
+      <div class="plate-text">
+        <p class="plate-name">Station 17</p>
+        <p class="plate-sub">Signal Receiver · Decommissioned 1979</p>
+      </div>
+    </div>
+    <p class="err-lamp" id="errTag" hidden><i aria-hidden="true"></i>404 · Line disconnected</p>
+    <nav class="switches" aria-label="Receiver controls">
+      <button type="button" class="rbtn rbtn-sound" id="soundBtn" aria-pressed="false">
+        <span class="rbtn-cap"><span class="rbtn-lamp" aria-hidden="true"></span><span id="soundLabel">Sound off</span></span>
+      </button>
+      <a class="rbtn rbtn-home" href="/" data-home aria-label="Return to main station">
+        <span class="rbtn-cap"><span class="rbtn-lamp" aria-hidden="true"></span><span class="long">Main station</span><span class="short">Home</span><span aria-hidden="true">→</span></span>
+      </a>
+    </nav>
+  </header>
 
   <!-- ===================== THE TUBE: physical cathode CRT console ===================== -->
   <div class="tube" id="tube">
@@ -48,19 +57,15 @@
 
     <!-- Scene 1: Incoming call — the requested destination is missing -->
     <section class="scene cold" id="sc-cold" aria-labelledby="title404">
-      <h1 id="title404"><span class="code" data-ghost="404">404</span><span class="sr-only">: </span><span class="nf">Unrouted Line Fault</span></h1>
-      <p class="lede">The destination you requested does not exist in the station's directory.</p>
-      <p class="requested">Disconnected address <code id="reqPath">unknown</code></p>
-      <p class="guess" id="guessWrap" hidden>Nearest active switch sector <a href="/" id="guessLink">/</a></p>
-      <div class="intrude">
-        <p class="tagline-call">“Somebody is still calling. Nobody is answering.”</p>
-        <p class="wait">A carrier signal is still echoing from the disconnected address.</p>
-        <p class="incoming"><span class="rec-dot" aria-hidden="true"></span><span>Unrouted carrier pulse detected</span></p>
-        <dl>
-          <div><dt>Origin</dt><dd>Station 17 Operator Jack</dd></div>
-          <div><dt>Last Shift Stamp</dt><dd>03:17:09 UTC</dd></div>
-          <div><dt>Carrier Integrity</dt><dd>04% (Unstable)</dd></div>
-        </dl>
+      <div class="cold-fit" id="coldFit">
+        <h1 id="title404"><span class="code" data-ghost="404">404</span><span class="sr-only">: </span><span class="nf">Unrouted <br>Line Fault</span></h1>
+        <p class="lede">The page you requested does not exist.</p>
+        <p class="requested"><span>Dead address</span><code id="reqPath">unknown</code></p>
+        <p class="guess" id="guessWrap" hidden>Try instead: <a href="/" id="guessLink">/</a></p>
+        <div class="intrude">
+          <p class="tagline-call">“Somebody is still calling. Nobody is answering.”</p>
+          <p class="cta"><i aria-hidden="true"></i><span>Press the <b>red key</b> to trace the call</span></p>
+        </div>
       </div>
     </section>
 
@@ -72,58 +77,79 @@
       <p class="big-freq" aria-hidden="true"><span id="bigFreq">2.35</span> <small>MHz</small></p>
     </section>
 
-    <!-- Scene 3: Operator terminal — visitor discovers clues in the operator's log -->
+    <!-- Scene 3: Operator terminal — one continuous log readout -->
     <section class="scene logscene" id="sc-log" aria-labelledby="logTitle" hidden>
-      <div class="paper" id="paper" tabindex="-1">
-        <div class="side front" id="sheetFront">
-          <header>
-            <h2 id="logTitle">Station 17 Switchboard Log</h2>
-            <p>Final Shift — 14 November 1976. Operator <span class="erased" role="img" aria-label="name scratched out">removed</span></p>
-          </header>
+      <div class="term">
+        <div class="term-bar">
+          <h2 id="logTitle">STN-17 // Switchboard Log</h2>
+          <p id="logCount">Record 02 / 07</p>
+        </div>
+        <div class="term-body" id="logBody" tabindex="-1">
+          <p class="term-meta">&gt; Final shift: 14 November 1976<br>&gt; Operator: <span class="erased" role="img" aria-label="name scratched out">removed</span></p>
           <ol class="entries">
-            <li><time>22:00</time><p>Perimeter quiet. High-frequency lunar bounce verified.</p></li>
-            <li><time>00:12</time><p>Carrier check: 2.56-second lunar delay. Voltage nominal.</p></li>
-            <li><time>01:38</time><p>Incoming trunk call for an unlisted directory address. <s>Line fault.</s> <em>Somebody was on the line.</em></p></li>
-            <li><time>02:50</time><p>Command orders to evacuate. Mains power severed. <span class="stamp">EVACUATED 02:50</span></p></li>
-            <li><time>02:58</time><p><s>Left post.</s> Locked the cordboard. Switched patch monitor to standby battery.</p></li>
-            <li class="last">
+            <li class="rec"><time>22:00</time><p>Perimeter quiet. High-frequency lunar bounce verified.</p></li>
+            <li class="rec"><time>00:12</time><p>Carrier check: 2.56-second lunar delay. Voltage nominal.</p></li>
+            <li class="rec" hidden><time>01:38</time><p>Incoming trunk call for an unlisted directory address. <s>Line fault.</s> <em>Somebody was on the line.</em></p></li>
+            <li class="rec" hidden><time>02:50</time><p>Command orders to evacuate. Mains power severed. <span class="stamp">EVACUATED 02:50</span></p></li>
+            <li class="rec" hidden><time>02:58</time><p><s>Left post.</s> Locked the cordboard. Switched patch monitor to standby battery.</p></li>
+            <li class="rec last" id="lampRec" hidden>
               <time>03:17</time>
               <div>
                 <p class="answered">The line answered.</p>
                 <div class="lampfield" id="lampfield">
                   <p class="invisible" id="hiddenNote" aria-hidden="true">Reconnect the three channels in order: first Operator, second Lost Destination, third Return Channel.</p>
                   <span class="lamp-light" aria-hidden="true"></span>
-                  <p class="lamp-cue" id="lampCue">Faint carbon pencil below. Sweep the red inspection lamp across.</p>
+                  <p class="lamp-cue" id="lampCue">[ faint trace detected ] Sweep the red inspection lamp across.</p>
                 </div>
               </div>
             </li>
+            <li class="rec report" id="reportRec" hidden>
+              <time>06:00</time>
+              <div>
+                <h3>Appended: Unlisted Incident Report</h3>
+                <p>Relief Inspection Team, 15 November.</p>
+                <p>Station 17 was freezing and dark. The operator’s chair was pushed neatly under the cordboard. Headset jacks were dangling, carrying a low 3.17 MHz whisper.</p>
+                <p>Scratched into the aged brass plate above the patch bay, the word was repeated over and over:</p>
+                <p class="scrawl">home home home</p>
+                <p class="term-end">── End of log ──</p>
+              </div>
+            </li>
           </ol>
-          <button type="button" class="corner" data-flip>Examine reverse log sheet</button>
         </div>
-        <div class="side back" id="sheetBack" hidden>
-          <h3>Unlisted Incident Report</h3>
-          <p>Relief Inspection Team, 15 November, 06:00.</p>
-          <p>Station 17 was freezing and dark. The operator’s chair was pushed neatly under the cordboard. Headset jacks were dangling, carrying a low 3.17 MHz whisper.</p>
-          <p>Scratched into the aged brass plate above the patch bay, the word was repeated over and over:</p>
-          <p class="scrawl">home home home</p>
-          <button type="button" class="corner" data-flip>Return to log entries</button>
-        </div>
+        <button type="button" class="term-more" id="moreBtn"><span id="moreLabel">Press any key or tap to view more</span><i aria-hidden="true">▼</i></button>
       </div>
     </section>
 
-    <!-- Scene 4: Patch routing — visitor reconstructs the missing connection across three channels -->
+    <!-- Scene 4: Patch game — close three circuits on the cordboard -->
     <section class="scene orbit" id="sc-orbit" aria-labelledby="orbitTitle" hidden>
       <div class="brief">
-        <h2 id="orbitTitle" tabindex="-1">Reconstruct Missing Cordboard Patch</h2>
-        <p id="orbitMsg" role="status">Bridge the three channels in sequence: Operator → Lost Destination → Return Channel.</p>
+        <div class="brief-head">
+          <h2 id="orbitTitle" tabindex="-1">Reconstruct Missing Cordboard Patch</h2>
+          <p class="round" id="roundTag">Circuit 1 / 3</p>
+        </div>
+        <p id="orbitMsg" role="status">Connect the jacks in the order written in the log.</p>
+        <ol class="slots" id="slots" aria-label="Patch progress"></ol>
       </div>
-      <div id="nodes">
-        <button type="button" class="node" data-node="operator" aria-pressed="false"><i></i><span>Operator<time>03:17:01 s</time></span></button>
-        <button type="button" class="node" data-node="lost" aria-pressed="false"><i></i><span>Lost Destination<time>03:17:05 s</time></span></button>
-        <button type="button" class="node" data-node="return" aria-pressed="false"><i></i><span>Return Channel<time>03:17:09 s</time></span></button>
-        <button type="button" class="node idle" data-node="idle" aria-pressed="false"><i></i><span>Severed Trunk 04<time>no carrier</time></span></button>
+      <div class="board" id="board">
+        <svg class="cords" id="cords" aria-hidden="true"></svg>
+        <div id="nodes">
+          <button type="button" class="node" data-node="operator" aria-pressed="false"><i></i><span>Operator</span></button>
+          <button type="button" class="node" data-node="lost" aria-pressed="false"><i></i><span>Lost Destination</span></button>
+          <button type="button" class="node" data-node="return" aria-pressed="false"><i></i><span>Return Channel</span></button>
+          <button type="button" class="node" data-node="relay" aria-pressed="false" hidden><i></i><span>Relay 17</span></button>
+          <button type="button" class="node" data-node="perimeter" aria-pressed="false" hidden><i></i><span>Perimeter</span></button>
+          <button type="button" class="node idle" data-node="idle" aria-pressed="false"><i></i><span>Severed Trunk 04</span></button>
+        </div>
       </div>
-      <p class="scale-note">Crossbar Bay #3 // Switchboard Line Monitor</p>
+      <div class="howto" id="howto" role="group" aria-labelledby="howtoTitle" hidden>
+        <p class="howto-tag">New rule</p>
+        <h3 id="howtoTitle">Follow the lights</h3>
+        <ol>
+          <li><b>Watch</b> the dots light up one by one.</li>
+          <li><b>Connect</b> them in the <em>same order</em>.</li>
+        </ol>
+        <button type="button" id="howtoStart">Start the lights ▶</button>
+      </div>
       <div class="proof" id="proof" hidden>
         <dl>
           <div><dt>Main Power Cut</dt><dd>02:50:00</dd></div>
