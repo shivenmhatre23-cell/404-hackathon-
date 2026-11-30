@@ -24,7 +24,7 @@ const FLOW = ['INITIAL','RECEIVER_ACTIVE','TUNING','SIGNAL_RECOVERED','LOG_DISCO
 const STAGE_OF = [1, 2, 2, 3, 3, 4, 5, 6];
 const game = {
   state: 'INITIAL', scene: 'cold', freq: CFG.start,
-  clueFound: false, path: [], tapeDone: false, secrets: new Set(),
+  clueFound: false, tapeDone: false, secrets: new Set(),
   listeners: [],
   at(name) { return FLOW.indexOf(this.state) >= FLOW.indexOf(name); },
   advance(next) {                              // strictly one step forward
@@ -108,15 +108,12 @@ function makeEarth(size) {
 }
 
 /* ---------- The tube renderer ---------- */
-const ORDER = ['operator', 'lost', 'return'];
-const NAMES = { operator: 'Operator', lost: 'Lost Destination', return: 'Return Channel' };
-
 const tube = (() => {
   const canvas = $('screen'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, raf = 0, last = 0, clock = 0;
   let shown = 0, sceneAt = 0, speakUntil = 0, tugUntil = 0, dead = false;
-  let moon = null, earth = null, geo = null;
-  const segmentAt = [];
+  let moon = null, earth = null;
+  let restored = null, restoredAt = 0;
   const grain = [0, 1, 2].map(k => {
     const c = make(190, 190), g = c.getContext('2d'), img = g.createImageData(190, 190), r = seeded(101 + k);
     for (let i = 0; i < img.data.length; i += 4) {
@@ -126,49 +123,6 @@ const tube = (() => {
     g.putImageData(img, 0, 0); return c;
   });
   const stars = (() => { const r = seeded(404); return Array.from({ length: 90 }, () => [r(), r(), r()]); })();
-
-  /* positions for the switchboard cordboard jacks */
-  function layout() {
-    const tall = H > W * .95, m = Math.min(W, H);
-    if (!tall && W < 520) {
-      const r = H * .2, m2 = H * .12;
-      const P = {
-        operator: [W * .22, H * .65],
-        lost:     [W * .50, H * .42],
-        return:   [W * .78, H * .65],
-        idle:     [W * .50, H * .78]
-      };
-      return {
-        E: { x: W * .25, y: H * .8, r },
-        M: { x: W * .75, y: H * .3, r: m2 }, P, tall
-      };
-    }
-    const E = tall ? { x: W * .2, y: H * .84, r: Math.min(W * .3, H * .18) } : { x: W * .17, y: H * .74, r: m * .25 };
-    const M = tall ? { x: W * .76, y: H * .31, r: Math.min(W * .15, H * .1) } : { x: W * .85, y: H * .38, r: m * .125 };
-    const P = tall ? {
-      operator: [W * .28, H * .38],
-      lost:     [W * .72, H * .50],
-      return:   [W * .32, H * .66],
-      idle:     [W * .70, H * .78]
-    } : {
-      operator: [W * .24, H * .60],
-      lost:     [W * .50, H * .38],
-      return:   [W * .76, H * .60],
-      idle:     [W * .50, H * .76]
-    };
-    return { E, M, P, tall };
-  }
-  function placeNodes() {
-    if (!geo) return;
-    document.querySelectorAll('.node').forEach(b => {
-      const key = b.dataset.node;
-      if (!geo.P[key]) return;
-      const [x, y] = geo.P[key];
-      b.style.left = x + 'px'; b.style.top = y + 'px';
-      const up = !geo.tall && W >= 520 && (key === 'lost' || key === 'operator');
-      b.classList.toggle('up', up);
-    });
-  }
 
   function disc(img, x, y, r, alpha = 1) {
     if (!img || alpha <= 0) return;
@@ -226,8 +180,8 @@ const tube = (() => {
   const painters = {
     cold(t) {
       const tall = H > W * .95;
-      const r = tall ? W * .3 : Math.min(H * .36, W * .21);
-      const x = tall ? W * .8 : W * .76, y = tall ? H * .2 : H * .48;
+      const r = tall ? W * .3 : Math.min(H * .36, W * .17);
+      const x = tall ? W * .84 : W * .81, y = tall ? H * .18 : H * .48;
       starfield(t, .8);
       const pull = t < tugUntil ? Math.sin(Math.PI * (1 - (tugUntil - t) / 1600)) : 0;
       halo(x, y, r, .05 + pull * .1);
@@ -249,40 +203,11 @@ const tube = (() => {
     },
     log(t) { starfield(t, .3); disc(moon, W * .9, H * .22, Math.min(W, H) * .2, .22); },
     orbit(t) {
-      const { E, M, P } = geo;
-      starfield(t, .6);
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(157,255,122,.08)'; ctx.beginPath();
-      for (let k = 1; k < 9; k++) { const rr = E.r + k * Math.max(W, H) * .11; ctx.moveTo(E.x + rr, E.y); ctx.arc(E.x, E.y, rr, 0, 7); }
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(113,100,93,.35)';
-      [['operator', .46], ['lost', .5], ['return', .5]].forEach(([n, squash]) => {
-        if (!P[n]) return;
-        const a = Math.hypot(P[n][0] - E.x, P[n][1] - E.y), tilt = Math.atan2(P[n][1] - E.y, P[n][0] - E.x);
-        ctx.beginPath(); ctx.ellipse(E.x, E.y, a, a * squash, tilt, 0, 7); ctx.stroke();
-      });
-      halo(E.x, E.y, E.r, .16); disc(earth, E.x, E.y, E.r);
-      halo(M.x, M.y, M.r, .1); disc(moon, M.x, M.y, M.r);
-
-      // Guided connection traces between jacks
-      ctx.setLineDash([5, 8]); ctx.strokeStyle = 'rgba(201,190,174,.35)'; ctx.lineWidth = 1.2; ctx.beginPath();
-      ['operator', 'lost', 'return'].forEach((n, i) => {
-        const [x, y] = P[n]; i ? ctx.lineTo(x + 5, y + 7) : ctx.moveTo(x + 5, y + 7);
-      });
-      ctx.stroke(); ctx.setLineDash([]);
-
-      // Active patched copper cords
-      for (let i = 1; i < game.path.length; i++) {
-        const a = P[ORDER[i - 1]], b = P[ORDER[i]], k = calm() ? 1 : clamp((t - segmentAt[i]) / 800, 0, 1);
-        const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k);
-        ctx.strokeStyle = '#ff5c61'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(x, y);
-        ctx.globalAlpha = .24; ctx.lineWidth = 9; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2.4; ctx.stroke();
-      }
-      if (game.path.length === ORDER.length && !calm()) {
-        const p = (t / 650) % 2, i = Math.floor(p), a = P[ORDER[i]], b = P[ORDER[i + 1]];
-        if (a && b) {
-          ctx.fillStyle = '#f1e6d6'; ctx.beginPath(); ctx.arc(lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i), 4, 0, 7); ctx.fill();
-        }
-      }
+      if (restored) { restoredCircuit(t); return; }
+      const m = Math.min(W, H);
+      starfield(clock, .6);
+      halo(W * .08, H * .96, m * .3, .1); disc(earth, W * .08, H * .96, m * .3, .45);
+      halo(W * .94, H * .2, m * .13, .07); disc(moon, W * .94, H * .2, m * .13, .4);
     },
     final(t) {
       const r = Math.min(W, H) * .43, grow = calm() ? 1 : clamp((t - sceneAt) / 30000, 0, 1);
@@ -313,8 +238,72 @@ const tube = (() => {
     }
   };
 
+  /* Finale: the solved circuit strung between Earth and Moon, numbered in connection order */
+  function restoredCircuit(t) {
+    const narrow = W < 560, n = restored.length;
+    const head = $('orbitTitle').closest('.brief'), top = head.offsetTop + head.offsetHeight;
+    const bottom = $('proof').offsetTop || H * .72, span = Math.max(90, bottom - top);
+    const m = Math.min(W, H);
+    const E = { x: W * (narrow ? .14 : .13), y: H * .74, r: m * .25 };
+    const M = { x: W * (narrow ? .86 : .88), y: top + span * .24, r: m * .12 };
+    /* wide screens read left to right; narrow screens read top to bottom */
+    const P = restored.map((_, i) => narrow
+      ? [W * (i % 2 ? .34 : .2), top + span * (i + .5) / n]
+      : [W * (.13 + .74 * i / (n - 1)), top + span * (i % 2 ? .28 : .62)]);
+
+    starfield(t, .6);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(157,255,122,.08)'; ctx.beginPath();
+    for (let k = 1; k < 9; k++) { const rr = E.r + k * Math.max(W, H) * .11; ctx.moveTo(E.x + rr, E.y); ctx.arc(E.x, E.y, rr, 0, 7); }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(113,100,93,.35)';
+    [.46, .5, .54].forEach((squash, k) => {
+      const [x, y] = P[k * 2];
+      const a = Math.hypot(x - E.x, y - E.y), tilt = Math.atan2(y - E.y, x - E.x);
+      ctx.beginPath(); ctx.ellipse(E.x, E.y, a, a * squash, tilt, 0, 7); ctx.stroke();
+    });
+    halo(E.x, E.y, E.r, .16); disc(earth, E.x, E.y, E.r, narrow ? .6 : 1);
+    halo(M.x, M.y, M.r, .1); disc(moon, M.x, M.y, M.r, narrow ? .6 : 1);
+
+    const age = calm() ? 1e9 : t - restoredAt;
+    for (let i = 1; i < n; i++) {
+      const k = clamp((age - i * 450) / 450, 0, 1);
+      if (!k) continue;
+      const [ax, ay] = P[i - 1], [bx, by] = P[i];
+      ctx.strokeStyle = '#ff5c61'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(lerp(ax, bx, k), lerp(ay, by, k));
+      ctx.globalAlpha = .24; ctx.lineWidth = 9; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2.4; ctx.stroke();
+    }
+    if (!calm() && age > n * 450) {
+      const p = (t / 650) % (n - 1), i = Math.floor(p), a = P[i], b = P[i + 1];
+      ctx.fillStyle = '#f1e6d6'; ctx.beginPath(); ctx.arc(lerp(a[0], b[0], p - i), lerp(a[1], b[1], p - i), 4, 0, 7); ctx.fill();
+    }
+
+    const mono = "'IBM Plex Mono', ui-monospace, monospace";
+    const size = clamp(Math.min(W / 62, span / 14), narrow ? 10 : 11, 18), oneLine = narrow && span / n < 42;
+    const dot = clamp(size * .85, 8, 14);
+    restored.forEach((step, i) => {
+      const [x, y] = P[i];
+      ctx.fillStyle = '#ff5c61'; ctx.shadowColor = '#ff5c61'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#12090c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${dot * 1.15}px ${mono}`; ctx.fillText(i + 1, x, y + .5);
+
+      ctx.font = `500 ${size}px ${mono}`;
+      const lines = oneLine ? [`${step.name} · ${step.time}`] : [step.name, step.time];
+      const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 12, bh = lines.length * size * 1.35 + 6;
+      const bx = narrow ? x + dot + 8 : clamp(x - bw / 2, 4, W - bw - 4);
+      const by = narrow ? y - bh / 2 : y + dot + 7;
+      ctx.fillStyle = 'rgba(12,7,9,.9)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = 'rgba(255,92,97,.7)'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+      lines.forEach((l, k) => {
+        ctx.fillStyle = k ? '#9dff7a' : '#f1e6d6';
+        ctx.fillText(l, bx + bw / 2, by + 3 + size * 1.35 * (k + .5));
+      });
+    });
+    ctx.textBaseline = 'alphabetic';
+  }
+
   function paint(t) {
-    if (!W || !geo) return;
+    if (!W) return;
     ctx.clearRect(0, 0, W, H);
     painters[game.scene](t);
   }
@@ -331,16 +320,16 @@ const tube = (() => {
   }
   return {
     refresh,
+    restore(steps) { restored = steps; restoredAt = performance.now(); refresh(); paint(restoredAt); },
     resize() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
       const dpr = Math.min(devicePixelRatio || 1, 1.6);
       W = w; H = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      geo = layout(); placeNodes(); shown = strength(); paint(clock); refresh();
+      shown = strength(); paint(clock); refresh();
     },
     scene() { sceneAt = performance.now(); clock = sceneAt; refresh(); paint(clock); },
-    segment(i) { segmentAt[i] = performance.now(); refresh(); if (!live()) paint(clock); },
     speak(ms) { speakUntil = performance.now() + ms; },
     tug() { tugUntil = performance.now() + 1600; },
     dead(v) { dead = v; if (!live()) paint(clock); },
@@ -610,16 +599,65 @@ function recover() {
 
 /* ---------- 3. Operator switchboard log & red lamp ---------- */
 const lampCells = new Set();
+const records = () => [...document.querySelectorAll('#logBody .rec')];
+const shownCount = () => records().filter(r => !r.hidden).length;
+const lampWaiting = () => !$('lampRec').hidden && !game.clueFound;
+
 function openLog() {
   if (!game.advance('LOG_DISCOVERED')) return;
   setScene('log');
   telex('The last shift entry looks empty. It isn’t.');
-  setKey('Sweep red inspection lamp', revealClue);
-  $('paper').focus({ preventScroll: true });
-  setTimeout(() => {
-    const paper = $('paper');
-    if (!game.clueFound && !$('sheetFront').hidden && paper.scrollTop === 0) paper.scrollTo({ top: paper.scrollHeight, behavior: calm() ? 'auto' : 'smooth' });
-  }, 2200);
+  $('logBody').scrollTop = 0;
+  syncLog();
+  $('logBody').focus({ preventScroll: true });
+}
+/* Keeps the counter, the "view more" prompt and the deck key in step with the log */
+function syncLog() {
+  const all = records(), n = shownCount(), done = n === all.length, waiting = lampWaiting();
+  $('logCount').textContent = `Record ${String(n).padStart(2, '0')} / ${String(all.length).padStart(2, '0')}`;
+  $('moreBtn').disabled = waiting || done;
+  $('moreBtn').classList.toggle('waiting', waiting);
+  $('moreBtn').classList.toggle('done', done);
+  $('moreLabel').textContent = waiting ? 'Sweep the red lamp to continue' : done ? 'End of log. Scroll up to review' : 'Press any key or tap to view more';
+  if (game.state !== 'LOG_DISCOVERED') return;
+  if (game.clueFound) setKey('Open cordboard patch bay', openOrbit);
+  else if (waiting) setKey('Sweep red inspection lamp', revealClue);
+  else setKey('View more log entries', moreLog);
+}
+function scrollLogTo(el) {
+  const body = $('logBody');
+  const b = body.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const overflow = r.bottom - b.bottom + 12;          // how far the new record sits below the fold
+  if (overflow > 0) body.scrollBy({ top: Math.min(overflow, r.top - b.top - 8), behavior: calm() ? 'auto' : 'smooth' });
+}
+/* Each press first scrolls through unread text, then prints the next record */
+function moreLog() {
+  if (game.scene !== 'log') return;
+  const body = $('logBody'), all = records(), visible = all.filter(r => !r.hidden);
+  const lastShown = visible[visible.length - 1];
+  const hiddenBelow = lastShown.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+  if (hiddenBelow > 24) {
+    body.scrollBy({ top: Math.min(hiddenBelow + 12, body.clientHeight * .8), behavior: calm() ? 'auto' : 'smooth' });
+    return;
+  }
+  const next = all.find(r => r.hidden);
+  if (!next || lampWaiting()) return;
+  next.hidden = false;
+  sound.blip(520, .09, .03, 'square');
+  scrollLogTo(next);
+  if (next.id === 'reportRec') { discover('sheet', true); announce(next.textContent.replace(/\s+/g, ' ')); }
+  else if (next.id === 'lampRec') announce('03:17. The line answered. Use the button labelled Sweep red inspection lamp, or sweep the lamp across the hidden line.');
+  else announce(next.textContent.replace(/\s+/g, ' '));
+  syncLog();
+}
+const PASS_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Escape', 'ArrowUp', 'PageUp', 'Home', 'ContextMenu']);
+function anyKey(e) {
+  if (game.scene !== 'log' || !$('slip').hidden) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || PASS_KEYS.has(e.key) || /^F\d+$/.test(e.key)) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a')) return;   // let buttons work normally
+  if ($('moreBtn').disabled) return;                                                     // arrows scroll normally
+  e.preventDefault();
+  moreLog();
 }
 function moveLamp(e) {
   const field = $('lampfield');
@@ -635,63 +673,209 @@ function revealClue() {
   game.clueFound = true;
   $('lampfield').classList.add('revealed');
   $('hiddenNote').removeAttribute('aria-hidden');
-  $('hiddenNote').scrollIntoView({ block: 'nearest' });
+  syncLog();
+  scrollLogTo($('lampRec'));
   telex('Patch sequence: Operator → Lost Destination → Return Channel.', true);
   announce('Hidden writing: ' + $('hiddenNote').textContent);
   sound.blip(330, .7);
-  setKey('Open cordboard patch bay', openOrbit);
 }
 
-/* ---------- 4. Patch routing across three channels ---------- */
+/* ---------- 4. Patch game: three circuits, each one channel longer ---------- */
+const NAMES = { operator: 'Operator', lost: 'Lost Destination', return: 'Return Channel', relay: 'Relay 17', perimeter: 'Perimeter' };
+const ROUNDS = [
+  { jacks: ['operator', 'lost', 'return'] },                                  // order comes from the log
+  { jacks: ['operator', 'lost', 'return', 'relay'] },                         // watch, then repeat
+  { jacks: ['operator', 'lost', 'return', 'relay', 'perimeter'] }
+];
+const patch = { round: 0, order: [], path: [], phase: 'idle', hint: false, misses: 0, timers: [] };
+const later = (fn, ms) => patch.timers.push(setTimeout(fn, ms));
+const stopTimers = () => { patch.timers.forEach(clearTimeout); patch.timers = []; };
+const nodeEl = key => document.querySelector(`.node[data-node="${key}"]`);
+const say = (text, cue = '') => { $('orbitMsg').textContent = text; $('sc-orbit').dataset.cue = cue; };
+let howtoSeen = false;
+
+function makeOrder(i) {
+  if (i === 0) return ['operator', 'lost', 'return'];
+  const pool = [...ROUNDS[i].jacks];
+  if (i === 2) pool.splice(pool.indexOf('return'), 1);                        // the last circuit always ends on Return
+  const original = pool.join();
+  do {
+    for (let k = pool.length - 1; k > 0; k--) {
+      const r = Math.floor(Math.random() * (k + 1)); [pool[k], pool[r]] = [pool[r], pool[k]];
+    }
+  } while (pool.join() === original);
+  return i === 2 ? [...pool, 'return'] : pool;
+}
 function openOrbit() {
   if (!game.advance('ANOMALY_UNLOCKED')) return;
   setScene('orbit');
-  telex('Reconstruct the broken circuit across the three channels.');
-  setKey('Patch cords into switchboard jacks');
+  telex('Three broken circuits. Close each one to move to the next.');
+  startRound(0);
   $('orbitTitle').focus({ preventScroll: true });
+}
+function startRound(i) {
+  stopTimers();
+  Object.assign(patch, { round: i, order: makeOrder(i), path: [], hint: false, misses: 0 });
+  document.querySelectorAll('.node').forEach(b => {
+    const key = b.dataset.node;
+    b.hidden = key !== 'idle' && !ROUNDS[i].jacks.includes(key);
+  });
+  $('roundTag').textContent = `Circuit ${i + 1} / ${ROUNDS.length}`;
+  clearPath();
+  if (i === 0) { say('Connect the jacks in the order written in the log.'); beginPlay(); }
+  else if (!howtoSeen) showHowto();
+  else playSignal();
+}
+/* Explain the new rule once, and wait until the player is ready */
+function showHowto() {
+  patch.phase = 'brief';
+  say('New rule: connect the dots in the same order as the lights.', 'turn');
+  $('howto').hidden = false;
+  $('board').inert = true;
+  setKey('Start the lights', startLights);
+  announce('New rule. Watch the dots light up one by one, then connect them in the same order.');
+  $('howtoStart').focus({ preventScroll: true });
+}
+function startLights() {
+  if (patch.phase !== 'brief') return;
+  howtoSeen = true;
+  $('howto').hidden = true;
+  $('board').inert = false;
+  playSignal();
+}
+function clearPath() {
+  patch.path = [];
+  document.querySelectorAll('.node').forEach(b => {
+    b.setAttribute('aria-pressed', 'false'); b.classList.remove('flash', 'wrong');
+    delete b.querySelector('span').dataset.n;
+  });
+  drawCords(); drawSlots();
+}
+function drawSlots() {
+  $('slots').replaceChildren(...patch.order.map((key, i) => {
+    const li = document.createElement('li'), filled = i < patch.path.length;
+    li.textContent = `${i + 1} ${filled || patch.hint ? NAMES[key] : '???'}`;
+    if (filled) li.className = 'filled';
+    else if (i === patch.path.length) li.className = 'next';
+    return li;
+  }));
+}
+function beginPlay() {
+  patch.phase = 'play';
+  $('board').classList.remove('watching');
+  if (patch.round === 0) setKey(patch.hint ? 'Patch order shown above' : 'Show patch order', patch.hint ? null : () => { patch.hint = true; drawSlots(); beginPlay(); });
+  else setKey('Replay signal pattern', () => { clearPath(); playSignal(); });
+}
+/* Rounds 2 and 3: the jacks pulse in order, then the player repeats it */
+function playSignal() {
+  stopTimers();
+  patch.phase = 'watch';
+  $('board').classList.add('watching');
+  setKey('Watch the signal…');
+  say('👁 WATCH THE LIGHTS. Remember their order!', 'watch');
+  const done = () => {
+    document.querySelectorAll('.node').forEach(b => { b.classList.remove('flash'); delete b.querySelector('span').dataset.n; });
+    say('👉 YOUR TURN: connect the dots in the same order as the lights.', 'turn');
+    beginPlay();
+  };
+  const light = (key, i) => {
+    const b = nodeEl(key);
+    b.classList.add('flash'); b.querySelector('span').dataset.n = i + 1;
+    sound.blip(360 + i * 90, .35);
+  };
+  announce('Signal order: ' + patch.order.map(k => NAMES[k]).join(', then '));
+  if (calm()) {                                   // no pulsing: show every number at once
+    patch.order.forEach(light);
+    later(done, 1800 + patch.order.length * 900);
+    return;
+  }
+  patch.order.forEach((key, i) => {
+    later(() => light(key, i), 700 + i * 950);
+    later(() => { nodeEl(key).classList.remove('flash'); delete nodeEl(key).querySelector('span').dataset.n; }, 700 + i * 950 + 700);
+  });
+  later(done, 800 + patch.order.length * 950);
 }
 function pick(button) {
   const node = button.dataset.node;
-  if (game.state !== 'ANOMALY_UNLOCKED' || game.path.length === ORDER.length || game.path.includes(node)) return;
-  
-  if (node === 'idle' || node !== ORDER[game.path.length]) {
-    if (node === 'idle') {
-      $('orbitMsg').textContent = 'Trunk 04 is severed. No carrier voltage on this line.';
-    } else if (game.path.length === 0) {
-      $('orbitMsg').textContent = 'Signal loop broken: You must connect the Operator line first.';
-    } else if (game.path.length === 1) {
-      $('orbitMsg').textContent = 'Bridging failed: You must connect the Lost Destination before opening the Return Channel.';
-    } else {
-      $('orbitMsg').textContent = `Out of sequence: Connect ${NAMES[ORDER[game.path.length]]} next.`;
-    }
+  if (game.state !== 'ANOMALY_UNLOCKED' || patch.phase !== 'play' || patch.path.includes(node)) return;
+
+  if (node !== patch.order[patch.path.length]) {
     button.classList.remove('wrong'); void button.offsetWidth; button.classList.add('wrong');
     sound.blip(130, .25, .09, 'triangle');
+    if (node === 'idle') { say('✖ Trunk 04 is severed. Choose a live dot.', 'fault'); return; }
+    patch.phase = 'fault';
+    patch.misses++;
+    say('✖ Wrong dot! The cords dropped. Try this circuit again.', 'fault');
+    setKey('Resetting cords…');
+    later(() => {
+      clearPath();
+      if (patch.round === 0) {
+        if (patch.misses >= 2) patch.hint = true;
+        drawSlots(); say('Begin with the Operator, then follow the log.'); beginPlay();
+      } else playSignal();
+    }, 1100);
     return;
   }
-  
-  game.path.push(node);
-  const n = game.path.length;
+
+  patch.path.push(node);
+  const n = patch.path.length;
+  button.classList.remove('wrong');
   button.setAttribute('aria-pressed', 'true'); button.querySelector('span').dataset.n = n;
-  if (n > 1) tube.segment(n - 1); else tube.refresh();
-  sound.blip(360 + n * 110, .4);
-  
-  if (n === 1) {
-    $('orbitMsg').textContent = 'Operator channel bridged. Next: connect the Lost Destination.';
-  } else if (n === 2) {
-    $('orbitMsg').textContent = 'Lost Destination bridged. Next: connect the Return Channel.';
-  } else {
-    $('orbitMsg').textContent = 'All three channels reconnected. Switchboard circuit bridged.';
+  drawCords(true); drawSlots();
+  sound.blip(360 + n * 90, .4);
+
+  if (n < patch.order.length) {
+    say(patch.round === 0 ? `${NAMES[node]} patched. Next link?` : `👉 Same order as the lights: ${patch.order.length - n} to go.`, 'turn');
+    return;
   }
-  
-  if (n === 3) setTimeout(() => {
-    $('proof').hidden = false;
-    $('tube').classList.add('proofed');
-    $('nodes').inert = true;
-    telex('The patch closed 27 minutes after the station went dark. The carrier link is active.', true);
-    announce('The connection closed at 03:17:09, 27 minutes and 9 seconds after the station shut down.');
-    setKey('Play recorded transmission', openFinal, true);
-    $('key').focus({ preventScroll: true });
-  }, calm() ? 0 : 900);
+  patch.phase = 'done';
+  $('board').classList.add('solved');
+  setKey('Circuit closed ✓');
+  [523, 659, 784].forEach((f, i) => later(() => sound.blip(f, .3), 180 + i * 120));
+  if (patch.round < ROUNDS.length - 1) {
+    say(`Circuit ${patch.round + 1} closed. Opening the next circuit…`);
+    later(() => { $('board').classList.remove('solved'); startRound(patch.round + 1); }, 1900);
+  } else {
+    say('All three circuits closed. Switchboard restored.');
+    later(showProof, calm() ? 0 : 1100);
+  }
+}
+function showProof() {
+  // timestamps run in connection order and finish at 03:17:09
+  const steps = patch.path.map((key, i) => ({ name: NAMES[key], time: `03:17:0${9 - (patch.path.length - 1 - i) * 2}` }));
+  say('');
+  $('orbitTitle').textContent = 'Switchboard Circuit Restored';
+  $('proof').hidden = false;
+  $('tube').classList.add('proofed');
+  $('board').inert = true;
+  tube.restore(steps);
+  telex('The patch closed 27 minutes after the station went dark. The carrier link is active.', true);
+  announce('Circuit order: ' + steps.map(s => `${s.name} at ${s.time}`).join(', ') + '. The connection closed at 03:17:09, 27 minutes and 9 seconds after the station shut down.');
+  setKey('Play recorded transmission', openFinal, true);
+  $('key').focus({ preventScroll: true });
+}
+/* Patch cords sag between socket centres; redrawn whenever the board resizes */
+function drawCords(animateLast) {
+  const svg = $('cords'), box = $('board').getBoundingClientRect();
+  if (!box.width) return;
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  const centre = key => {
+    const r = nodeEl(key).querySelector('i').getBoundingClientRect();
+    return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+  };
+  const NS = 'http://www.w3.org/2000/svg', shapes = [];
+  for (let i = 1; i < patch.path.length; i++) {
+    const [ax, ay] = centre(patch.path[i - 1]), [bx, by] = centre(patch.path[i]);
+    const sag = Math.min(box.height * .16, 54);
+    const d = `M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(box.height - 4, Math.max(ay, by) + sag)} ${bx} ${by}`;
+    ['cord-glow', 'cord'].forEach(cls => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d); p.setAttribute('pathLength', '1');
+      p.setAttribute('class', cls + (animateLast && i === patch.path.length - 1 ? ' draw' : ''));
+      shapes.push(p);
+    });
+  }
+  svg.replaceChildren(...shapes);
 }
 
 /* ---------- 5. The last unanswered call (transmission) ---------- */
@@ -736,6 +920,23 @@ function beacon() {
   $('homeKey').focus({ preventScroll: true });
 }
 
+/* ---------- 404 screen: shrink to fit, never scroll ---------- */
+function fitCold() {
+  const box = $('sc-cold'), fit = $('coldFit');
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  let s = 1;
+  const apply = () => {
+    fit.style.width = W / s + 'px';
+    fit.style.minHeight = '0';
+    fit.style.transform = `scale(${s})`;
+  };
+  apply();
+  // a wider, smaller layout wraps less, so step down until the natural height fits
+  while (fit.offsetHeight * s > H && s > .4) { s -= .02; apply(); }
+  fit.style.minHeight = H / s + 'px';
+}
+
 /* ---------- Wiring ---------- */
 let tugTimer = 0;
 function tugNeedle() {
@@ -773,7 +974,7 @@ function init() {
   for (let i = 0; i < 12; i++) tick('clockTicks', 50, 50, 32, 38, i * 30);
   for (let i = 0; i <= 10; i++) tick('meterTicks', 80, 90, 61, 68, -52 + i * 10.4);
 
-  setKey('Power up receiver', wake);
+  setKey('Power up receiver', wake, true);
   renderProgress();
 
   $('tuner').addEventListener('input', e => tune(+e.target.value));
@@ -799,15 +1000,16 @@ function init() {
   field.addEventListener('pointerdown', e => { field.setPointerCapture(e.pointerId); moveLamp(e); });
   field.addEventListener('pointermove', moveLamp);
 
-  document.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => {
-    const toBack = $('sheetBack').hidden;
-    $('sheetBack').hidden = !toBack; $('sheetFront').hidden = toBack;
-    $('paper').scrollTop = 0;
-    if (toBack) { discover('sheet', true); announce($('sheetBack').textContent.replace(/\s+/g, ' ')); }
-    (toBack ? $('sheetBack') : $('sheetFront')).querySelector('[data-flip]').focus({ preventScroll: true });
-  }));
+  $('moreBtn').addEventListener('click', moreLog);
+  $('logBody').addEventListener('click', e => {                 // tap anywhere on the readout
+    if (!e.target.closest('.lampfield') && !String(getSelection()) && !$('moreBtn').disabled) moreLog();
+  });
+  addEventListener('keydown', anyKey);
+  if ('ResizeObserver' in window) new ResizeObserver(() => drawCords()).observe($('board'));
+  else addEventListener('resize', () => drawCords());
 
   document.querySelectorAll('.node').forEach(b => b.addEventListener('click', () => pick(b)));
+  $('howtoStart').addEventListener('click', () => { sound.clunk(); startLights(); });
   $('restartBtn').addEventListener('click', () => location.reload());
   $('clockBtn').addEventListener('click', () => discover('clock'));
   $('slipClose').addEventListener('click', closeSlip);
@@ -825,10 +1027,11 @@ function init() {
   motionQuery.addEventListener?.('change', () => tube.refresh());
 
   let pending = 0;
-  const redraw = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { tube.resize(); drawDial(); }); };
+  const redraw = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { tube.resize(); drawDial(); fitCold(); }); };
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(redraw); ro.observe($('tube')); ro.observe($('dial')); }
   else addEventListener('resize', redraw);
   redraw();
+  document.fonts?.ready.then(fitCold);
 
   setTimeout(() => tube.art(), 40);
   setTimeout(tugNeedle, 4200);
